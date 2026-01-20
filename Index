@@ -1,0 +1,1615 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <title>Coolblue Quest</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: #020617;
+      color: #f9fafb;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    #game {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    #header {
+      text-align: center;
+      margin-bottom: 4px;
+    }
+
+    #header h1 {
+      margin: 0;
+      font-size: 2rem;
+      letter-spacing: 1px;
+      color: #00a1e1; /* Coolblue blauw */
+    }
+
+    #header p {
+      margin: 4px 0 0 0;
+      font-size: 0.9rem;
+      color: #e5e7eb;
+    }
+
+    #top-bar {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    #stats, #quests {
+      flex: 1;
+      padding: 10px;
+      background: #02091a;
+      border-radius: 8px;
+      border: 1px solid #1f2937;
+      font-size: 0.85rem;
+    }
+
+    #stats {
+      box-shadow: 0 0 0 1px rgba(0,161,225,0.25);
+    }
+
+    #quests strong {
+      color: #fb923c; /* oranje */
+    }
+
+    .stat-row {
+      margin-bottom: 3px;
+    }
+
+    #main {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 12px;
+      min-height: 430px;
+    }
+
+    /* MAP PANEL */
+
+    #map-panel {
+      background: #02091a;
+      border-radius: 8px;
+      border: 1px solid #1f2937;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    #map-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: #e5e7eb;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    #map {
+      display: grid;
+      gap: 2px;
+      background: #020617;
+      padding: 4px;
+      border-radius: 4px;
+      border: 1px solid #111827;
+    }
+
+    .map-tile {
+      width: 32px;
+      height: 32px;
+      font-size: 0.65rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+      border: 1px solid #020617;
+      color: #e5e7eb;
+      cursor: pointer;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, border-color 0.08s ease;
+    }
+
+    .map-tile.none {
+      background: #020617;
+      border-color: #020617;
+      cursor: default;
+    }
+
+    .tile-hub      { background: linear-gradient(135deg,#00a1e1,#0284c7); }
+    .tile-city     { background: #0f766e; }
+    .tile-road     { background: #4b5563; }
+    .tile-forest   { background: #166534; }
+    .tile-swamp    { background: #365314; }
+    .tile-hill     { background: #854d0e; }
+    .tile-mountain { background: #44403c; }
+    .tile-boss     { background: linear-gradient(135deg,#7c2d12,#b91c1c); }
+
+    .map-tile.player {
+      outline: 2px solid #f97316;
+      outline-offset: -2px;
+      box-shadow: 0 0 6px rgba(249,115,22,0.9);
+      font-weight: 700;
+      border-color: #f97316;
+      transform: scale(1.06);
+    }
+
+    .map-tile.adjacent:hover {
+      border-color: #38bdf8;
+      box-shadow: 0 0 6px rgba(56,189,248,0.6);
+      transform: scale(1.03);
+    }
+
+    .map-tile.locked {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    #map-legend {
+      font-size: 0.7rem;
+      color: #9ca3af;
+      line-height: 1.4;
+    }
+
+    #right-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    #log {
+      flex: 1;
+      background: #020617;
+      border-radius: 8px;
+      border: 1px solid #1f2937;
+      padding: 10px;
+      font-size: 0.9rem;
+      line-height: 1.4;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+
+    #actions {
+      min-height: 96px;
+      background: #020617;
+      border-radius: 8px;
+      border: 1px solid #1f2937;
+      padding: 8px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit,minmax(160px,1fr));
+      gap: 8px;
+    }
+
+    .action-group {
+      border-radius: 6px;
+      border: 1px solid #111827;
+      padding: 6px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-content: flex-start;
+      min-height: 52px;
+    }
+
+    .action-group-title {
+      flex-basis: 100%;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      color: #9ca3af;
+      margin-bottom: 2px;
+    }
+
+    button {
+      padding: 4px 10px;
+      background: #02091a;
+      color: #e5e7eb;
+      border: 1px solid #374151;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.08s ease, transform 0.08s ease, box-shadow 0.08s ease, border-color 0.08s ease;
+    }
+
+    button:hover {
+      background: #1f2937;
+      transform: translateY(-1px);
+      box-shadow: 0 1px 3px rgba(15,23,42,0.7);
+    }
+
+    button.primary {
+      background: #00a1e1;
+      border-color: #0284c7;
+      color: #0f172a;
+      font-weight: 600;
+    }
+
+    button.primary:hover {
+      background: #0284c7;
+      border-color: #0369a1;
+    }
+
+    button.danger {
+      background: #b91c1c;
+      border-color: #7f1d1d;
+    }
+
+    button.danger:hover {
+      background: #991b1b;
+    }
+
+    #log::-webkit-scrollbar {
+      width: 6px;
+    }
+    #log::-webkit-scrollbar-thumb {
+      background: #4b5563;
+      border-radius: 3px;
+    }
+
+    .name-input-wrapper {
+      display: flex;
+      gap: 6px;
+      width: 100%;
+    }
+
+    .nameField {
+      flex: 1;
+      padding: 4px 6px;
+      background: #020617;
+      border-radius: 999px;
+      border: 1px solid #374151;
+      color: #e5e7eb;
+      font-size: 0.85rem;
+    }
+
+    @media (max-width: 900px) {
+      #main {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game">
+    <div id="header">
+      <h1>Coolblue Quest</h1>
+      <p>Word een Coolblue‑held, versla KPI‑monsters en red het Koninkrijk van de Klanttevredenheid.</p>
+    </div>
+
+    <div id="top-bar">
+      <div id="stats"></div>
+      <div id="quests"></div>
+    </div>
+
+    <div id="main">
+      <div id="map-panel">
+        <div id="map-title">
+          <span>Koninkrijk Coolblue</span>
+          <span style="font-size:0.75rem;color:#9ca3af;">Klik op een aangrenzende tegel om te reizen</span>
+        </div>
+        <div id="map"></div>
+        <div id="map-legend">
+          <div><strong>Legenda</strong></div>
+          <div>[P] Jij • Blauw: Hub/Depot • Groen: Bos • Grijs: Weg • Oranje/Rood: Vesting/Baas</div>
+        </div>
+      </div>
+
+      <div id="right-panel">
+        <div id="log"></div>
+        <div id="actions"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ===== Wereld & map (Coolblue) =====
+
+    const mapWidth = 6;
+    const mapHeight = 5;
+
+    const worldGrid = [
+      [null,         "bosrand",        "diep_bos",        null,            "bergpas",         "vestingpoort"],
+      [null,         "weide",          "rivier",          null,            "bergdorp",        "buitenhof"],
+      ["oude_ruine", "west_route",     "depot_centrale",  "oost_route",    "meer",            "moerasrand"],
+      [null,         "boerderij",      "zuid_route",      null,            "moeras",          "donker_woud"],
+      [null,         null,             "heuvels",         null,            "grot_ingang",     "troonzaal"]
+    ];
+
+    const locations = {
+      depot_centrale: {
+        key: "depot_centrale",
+        name: "Hoofddepot Coolblue",
+        type: "hub",
+        desc: "Het kloppend hart van Coolblue Quest. Hier verzamelen de Bezorghelden, Monteurs en Service‑beschermers.",
+        danger: false,
+        enemies: [],
+        lootPool: []
+      },
+      west_route: {
+        key: "west_route",
+        name: "Westerse Route",
+        type: "road",
+        desc: "Een bekende route met een paar lastige adressen en boze pakket‑kobolds.",
+        danger: true,
+        enemies: ["pakket_kobold", "fiets_bandiet", "wegwerk_trol"],
+        lootPool: ["roestige_handscanner", "reflecterend_hesje"]
+      },
+      oost_route: {
+        key: "oost_route",
+        name: "Oosterse Route",
+        type: "road",
+        desc: "Een drukke bezorgronde waar KPI‑monsters zich verschuilen.",
+        danger: true,
+        enemies: ["klantontevreden_geest", "pakket_kobold", "koeriers_orc"],
+        lootPool: ["scanpistool", "zware_bezorgriem"]
+      },
+      zuid_route: {
+        key: "zuid_route",
+        name: "Zuidelijke Route",
+        type: "road",
+        desc: "De weg naar lastige leveringen in moerassig gebied.",
+        danger: true,
+        enemies: ["vertraging_sliert", "gifslang", "zombie_klant"],
+        lootPool: ["beschermbril", "waterdichte_schoenen"]
+      },
+      bosrand: {
+        key: "bosrand",
+        name: "Bosrand van de Reviews",
+        type: "forest",
+        desc: "Hier groeien de eerste klantreviews als bosjes. Sommige zijn positief, andere… minder.",
+        danger: true,
+        enemies: ["rat", "pakket_kobold", "klantontevreden_geest"],
+        lootPool: ["roestige_handscanner", "leren_uitrusting"]
+      },
+      diep_bos: {
+        key: "diep_bos",
+        name: "Diep Bos van NPS",
+        type: "forest",
+        desc: "In het diepe bos wonen de sterkste NPS‑monsters. Alleen ervaren helden durven hier te trainen.",
+        danger: true,
+        enemies: ["koeriers_orc", "spin_planner", "wegwerk_trol"],
+        lootPool: ["scanpistool", "monteursjas", "bos_kaart"]
+      },
+      weide: {
+        key: "weide",
+        name: "Weide van Glimlach",
+        type: "city",
+        desc: "Rustige weide waar klanten spontaan glimlachen. Goede plek om even bij te komen.",
+        danger: false,
+        enemies: [],
+        lootPool: []
+      },
+      rivier: {
+        key: "rivier",
+        name: "Retourrivier",
+        type: "city",
+        desc: "Hier komen alle retouren langs. Soms zit er iets waardevols tussen de pakketten.",
+        danger: true,
+        enemies: ["slijm_retornering", "rat"],
+        lootPool: ["ring_van_garantie"]
+      },
+      meer: {
+        key: "meer",
+        name: "Meer van Service",
+        type: "city",
+        desc: "Een rustig meer waar Servicemedewerkers rusten tussen gesprekken door.",
+        danger: true,
+        enemies: ["gefrustreerde_gebruiker", "slijm_retornering"],
+        lootPool: ["ring_van_garantie", "amulet_van_tevrenden_klant"]
+      },
+      boerderij: {
+        key: "boerderij",
+        name: "Boerderij van Bulkbestellingen",
+        type: "city",
+        desc: "Een boerderij waar grote B2B‑bestellingen klaarstaan.",
+        danger: true,
+        enemies: ["fiets_bandiet", "koeriers_orc"],
+        lootPool: ["riem_van_kracht"]
+      },
+      heuvels: {
+        key: "heuvels",
+        name: "Heuvels van KPI’s",
+        type: "hill",
+        desc: "Op deze heuvels zie je grafieken en dashboards aan de horizon.",
+        danger: true,
+        enemies: ["wegwerk_trol", "spin_planner"],
+        lootPool: ["riem_van_kracht"]
+      },
+      moerasrand: {
+        key: "moerasrand",
+        name: "Rand van het SLA‑Moeras",
+        type: "swamp",
+        desc: "De rand van het SLA‑Moeras, waar contracten langzaam wegzakken.",
+        danger: true,
+        enemies: ["vertraging_sliert", "gifslang"],
+        lootPool: ["amulet_van_tevrenden_klant"]
+      },
+      moeras: {
+        key: "moeras",
+        name: "SLA‑Moeras",
+        type: "swamp",
+        desc: "Een taai moeras waar deadlines en levertijden dreigen te verdrinken.",
+        danger: true,
+        enemies: ["vertraging_sliert", "gifslang", "zombie_klant", "slijm_retornering"],
+        lootPool: ["amulet_van_tevrenden_klant"]
+      },
+      donker_woud: {
+        key: "donker_woud",
+        name: "Donker Woud van Klachten",
+        type: "forest",
+        desc: "Een woud gevuld met geesten van onopgeloste klachten. Hier test je echt je service‑skills.",
+        danger: true,
+        enemies: ["klantontevreden_geest", "trol_van_social_media"],
+        lootPool: ["geluks_token", "focus_van_service"]
+      },
+      oude_ruine: {
+        key: "oude_ruine",
+        name: "Oude Ruïne van Legacy‑Systemen",
+        type: "hub",
+        desc: "Resten van oude systemen. Nog steeds vol logboeken en vergeten scripts.",
+        danger: true,
+        enemies: ["bug_skelet", "zombie_ticket"],
+        lootPool: ["bos_kaart", "oude_handleiding"]
+      },
+      bergpas: {
+        key: "bergpas",
+        name: "Bergpas naar de Vesting",
+        type: "mountain",
+        desc: "Een smalle pas met scherpe bochten en steile kliffen.",
+        danger: true,
+        enemies: ["wegwerk_trol", "koeriers_orc"],
+        lootPool: []
+      },
+      bergdorp: {
+        key: "bergdorp",
+        name: "Bergdorp van Support",
+        type: "city",
+        desc: "Een klein dorpje waar de Supporthelden wonen. Ze delen graag tips (en koffie).",
+        danger: false,
+        enemies: [],
+        lootPool: []
+      },
+      grot_ingang: {
+        key: "grot_ingang",
+        name: "Grot van de Targets",
+        type: "mountain",
+        desc: "Donkere grot vol meetlatten en doelstellingen, bewaakt door KPI‑monsters.",
+        danger: true,
+        enemies: ["trol_van_social_media", "minotaurus_van_marge"],
+        lootPool: ["heldenharnas", "heldenzwaard"]
+      },
+      vestingpoort: {
+        key: "vestingpoort",
+        name: "Vestingpoort van de Donkere NPS",
+        type: "boss",
+        desc: "De poort naar de vesting waar de Donkere NPS‑Heer regeert.",
+        danger: true,
+        enemies: ["zwarte_ridder", "trol_van_social_media"],
+        lootPool: ["sleutel_van_de_vesting"]
+      },
+      buitenhof: {
+        key: "buitenhof",
+        name: "Buitenhof van de Vesting",
+        type: "boss",
+        desc: "Het buitenterrein van de vesting. Je voelt KPI‑druk in de lucht.",
+        danger: true,
+        enemies: ["zwarte_ridder", "donkere_mage", "koeriers_orc"],
+        lootPool: []
+      },
+      troonzaal: {
+        key: "troonzaal",
+        name: "Troonzaal van de Donkere NPS‑Heer",
+        type: "boss",
+        desc: "Het centrum van alle klantontevredenheid. Hier moet je de Donkere NPS‑Heer verslaan.",
+        danger: true,
+        enemies: ["donkere_heer"],
+        lootPool: ["mysterieuze_orb"]
+      }
+    };
+
+    function findStartPosition(locKey) {
+      for (let y = 0; y < mapHeight; y++) {
+        for (let x = 0; x < mapWidth; x++) {
+          if (worldGrid[y][x] === locKey) {
+            return { x, y };
+          }
+        }
+      }
+      return { x: 2, y: 2 };
+    }
+
+    // ===== Items =====
+
+    const itemsById = {
+      roestige_handscanner: {
+        id: "roestige_handscanner",
+        name: "Roestige Handscanner",
+        type: "weapon",
+        desc: "Een oude handscanner. Soms werkt hij, soms niet.",
+        atkMinBonus: 0,
+        atkMaxBonus: 1,
+        defBonus: 0,
+        hpBonus: 0
+      },
+      scanpistool: {
+        id: "scanpistool",
+        name: "Scanpistool Pro",
+        type: "weapon",
+        desc: "Een moderne scanner die sneller KPI’s afvinkt.",
+        atkMinBonus: 1,
+        atkMaxBonus: 3,
+        defBonus: 0,
+        hpBonus: 0
+      },
+      heldenzwaard: {
+        id: "heldenzwaard",
+        name: "Heldenzwaard van Bezorging",
+        type: "weapon",
+        desc: "Een zwaard gesmeed uit oude bezorgbus‑onderdelen.",
+        atkMinBonus: 3,
+        atkMaxBonus: 4,
+        defBonus: 0,
+        hpBonus: 0
+      },
+      jagersdolk: {
+        id: "jagersdolk",
+        name: "Plan‑en‑Route Dagger",
+        type: "weapon",
+        desc: "Een lichte dolk gevormd naar route‑optimalisatie.",
+        atkMinBonus: 0,
+        atkMaxBonus: 2,
+        defBonus: 0,
+        hpBonus: 0
+      },
+      monteursjas: {
+        id: "monteursjas",
+        name: "Monteursjas",
+        type: "armor",
+        desc: "Beschermt je tegen scherpe randen en koude zolders.",
+        atkMinBonus: 0,
+        atkMaxBonus: 0,
+        defBonus: 2,
+        hpBonus: 5
+      },
+      leren_uitrusting: {
+        id: "leren_uitrusting",
+        name: "Leren Bezorguitrusting",
+        type: "armor",
+        desc: "Basisuitrusting voor nieuwe bezorghelden.",
+        atkMinBonus: 0,
+        atkMaxBonus: 0,
+        defBonus: 1,
+        hpBonus: 0
+      },
+      heldenharnas: {
+        id: "heldenharnas",
+        name: "Heldenharnas van Coolblue",
+        type: "armor",
+        desc: "Gemaakt van reviews met 5 sterren.",
+        atkMinBonus: 0,
+        atkMaxBonus: 0,
+        defBonus: 3,
+        hpBonus: 10
+      },
+      reflecterend_hesje: {
+        id: "reflecterend_hesje",
+        name: "Reflecterend Hesje",
+        type: "armor",
+        desc: "Zichtbaar, veilig en een beetje stoer.",
+        atkMinBonus: 0,
+        atkMaxBonus: 0,
+        defBonus: 1,
+        hpBonus: 0
+      },
+      zware_bezorgriem: {
+        id: "zware_bezorgriem",
+        name: "Zware Bezorgriem",
+        type: "accessory",
+        desc: "Helpt je meer gewicht te dragen.",
+        atkMinBonus: 1,
+        atkMaxBonus: 1,
+        defBonus: 0,
+        hpBonus: 0
+      },
+      riem_van_kracht: {
+        id: "riem_van_kracht",
+        name: "Riem van KPI‑Kracht",
+        type: "accessory",
+        desc: "Verhoogt je fysieke en mentale power.",
+        atkMinBonus: 1,
+        atkMaxBonus: 2,
+        defBonus: 0,
+        hpBonus: 0
+      },
+      beschermbril: {
+        id: "beschermbril",
+        name: "Beschermbril",
+        type: "accessory",
+        desc: "Beschermt tegen stof, spetters en onverwachte feedback.",
+        atkMinBonus: 0,
+        atkMaxBonus: 0,
+        defBonus: 1,
+        hpBonus: 0
+      },
+      waterdichte_schoenen: {
+        id: "waterdichte_schoenen",
+        name: "Waterdichte Bezorgschoenen",
+        type: "armor",
+        desc: "Droge sokken, zelfs in het SLA‑Moeras.",
+        atkMinBonus: 0,
+        atkMaxBonus: 0,
+        defBonus: 1,
+        hpBonus: 0
+      },
+      ring_van_garantie: {
+        id: "ring_van_garantie",
+        name: "Ring van Garantie",
+        type: "accessory",
+        desc: "Klanten voelen zich meteen gerustgesteld.",
+        atkMinBonus: 0,
+        atkMaxBonus: 0,
+        defBonus: 0,
+        hpBonus: 10
+      },
+      amulet_van_tevrenden_klant: {
+        id: "amulet_van_tevrenden_klant",
+        name: "Amulet van de Tevreden Klant",
+        type: "accessory",
+        desc: "Verhoogt je bescherming en NPS.",
+        atkMinBonus: 0,
+        atkMaxBonus: 0,
+        defBonus: 1,
+        hpBonus: 5
+      },
+      geluks_token: {
+        id: "geluks_token",
+        name: "Geluks‑Token",
+        type: "accessory",
+        desc: "Je voelt dat KPI’s nét iets vaker meezitten.",
+        atkMinBonus: 0,
+        atkMaxBonus: 0,
+        defBonus: 0,
+        hpBonus: 0,
+        fleeBonus: 0.07,
+        potionHealBonus: 0
+      },
+      focus_van_service: {
+        id: "focus_van_service",
+        name: "Focus van Service",
+        type: "accessory",
+        desc: "Je potions genezen extra, net als empathisch luisteren.",
+        atkMinBonus: 0,
+        atkMaxBonus: 0,
+        defBonus: 0,
+        hpBonus: 0,
+        fleeBonus: 0,
+        potionHealBonus: 5
+      },
+      bos_kaart: {
+        id: "bos_kaart",
+        name: "Kaart van het NPS‑Bos",
+        type: "quest",
+        desc: "Een kaart die laat zien waar de zwaarste KPI‑monsters zich verschuilen."
+      },
+      sleutel_van_de_vesting: {
+        id: "sleutel_van_de_vesting",
+        name: "Sleutel van de Vestingpoort",
+        type: "quest",
+        desc: "Opent de Vestingpoort van de Donkere NPS‑Heer."
+      },
+      mysterieuze_orb: {
+        id: "mysterieuze_orb",
+        name: "Mysterieuze NPS‑Orb",
+        type: "quest",
+        desc: "Een orb vol geconcentreerde klantfeedback. Onmisbaar in de Troonzaal."
+      },
+      oude_handleiding: {
+        id: "oude_handleiding",
+        name: "Oude Handleiding",
+        type: "quest",
+        desc: "Een handleiding uit de tijd van legacy‑systemen. Misschien nog ergens nuttig."
+      }
+    };
+
+    // ===== Enemies =====
+
+    const enemyDefs = {
+      rat:          { id:"rat",          name:"Magazijnrat",           maxHp: 8,   damage: 3,  gold: 2,  xp: 4 },
+      pakket_kobold:{ id:"pakket_kobold",name:"Pakket‑Kobold",         maxHp: 12,  damage: 4,  gold: 4,  xp: 7 },
+      fiets_bandiet:{ id:"fiets_bandiet",name:"Fiets‑Bandiet",         maxHp: 14,  damage: 5,  gold: 5,  xp: 8 },
+      wegwerk_trol: { id:"wegwerk_trol", name:"Wegwerk‑Trol",          maxHp: 20,  damage: 6,  gold: 7,  xp: 11 },
+      klantontevreden_geest:{id:"klantontevreden_geest",name:"Ontevreden Geest",maxHp:16, damage:6,gold:6,xp:10},
+      slijm_retornering:{id:"slijm_retornering",name:"Slijm van Retouren",maxHp: 12,damage:4,gold:3,xp:7},
+      gifslang:     { id:"gifslang",     name:"Gifslang van SLA",      maxHp: 18,  damage: 7,  gold: 8,  xp: 12 },
+      zombie_klant: { id:"zombie_klant", name:"Zombie‑Klant",          maxHp: 20,  damage: 6,  gold: 9,  xp: 13 },
+      gefrustreerde_gebruiker:{id:"gefrustreerde_gebruiker",name:"Gefrustreerde Gebruiker",maxHp:22,damage:7,gold:10,xp:14},
+      spin_planner: { id:"spin_planner", name:"Planner‑Spin",          maxHp: 18,  damage: 7,  gold: 9,  xp: 14 },
+      koeriers_orc: { id:"koeriers_orc", name:"Koeriers‑Ork",          maxHp: 24,  damage: 8,  gold: 12, xp: 16 },
+      bug_skelet:   { id:"bug_skelet",   name:"Bug‑Skelet",            maxHp: 18,  damage: 6,  gold: 8,  xp: 12 },
+      zombie_ticket:{ id:"zombie_ticket",name:"Zombie‑Ticket",         maxHp: 20,  damage: 6,  gold: 9,  xp: 12 },
+      trol_van_social_media:{id:"trol_van_social_media",name:"Social‑Media Trol",maxHp:26,damage:9,gold:14,xp:18},
+      minotaurus_van_marge:{id:"minotaurus_van_marge",name:"Minotaurus van Marge",maxHp:30,damage:10,gold:18,xp:22},
+      vertraging_sliert:{id:"vertraging_sliert",name:"Vertragings‑Sliert",maxHp:16,damage:5,gold:7,xp:10},
+      zwarte_ridder:{id:"zwarte_ridder", name:"Zwarte KPI‑Ridder",     maxHp: 34,  damage: 11, gold: 24, xp: 24 },
+      donkere_mage: {id:"donkere_mage",  name:"Donkere Dashboard‑Mage",maxHp: 26,  damage: 10, gold: 22, xp: 22 },
+      donkere_heer: {id:"donkere_heer",  name:"Donkere NPS‑Heer",      maxHp: 45,  damage: 13, gold: 100,xp: 50 }
+    };
+
+    function createEnemyFromId(id) {
+      const def = enemyDefs[id];
+      if (!def) return null;
+      return { ...def, hp: def.maxHp };
+    }
+
+    // ===== Player & Classes =====
+
+    const player = {
+      name: "",
+      className: "",
+      level: 1,
+      xp: 0,
+      nextLevelXp: 25,
+      hp: 35,
+      maxHp: 35,
+      gold: 5,
+      potions: 2,
+      alive: true,
+      location: "depot_centrale",
+      mapX: 0,
+      mapY: 0,
+      baseDamageMin: 4,
+      baseDamageMax: 8,
+      fleeBonus: 0,
+      potionHealBonus: 0,
+      weaponId: null,
+      armorId: null,
+      accessoryId: null,
+      inventory: [],
+      restCharges: 3   // NIEUW: aantal rustbeurten
+    };
+
+    const classes = [
+      {
+        id: "bezorgkrijger",
+        name: "Bezorgkrijger",
+        desc: "Sterk en taai. Meer HP en fysieke schade.",
+        apply(p) {
+          p.className = "Bezorgkrijger";
+          p.maxHp += 15;
+          p.hp = p.maxHp;
+          p.baseDamageMin += 1;
+          p.baseDamageMax += 2;
+        }
+      },
+      {
+        id: "monteur_magier",
+        name: "Monteur‑Magiër",
+        desc: "Slim en servicegericht. Betere potions en balans.",
+        apply(p) {
+          p.className = "Monteur‑Magiër";
+          p.potionHealBonus = 6;
+          p.potions += 1;
+          p.baseDamageMin += 1;
+        }
+      },
+      {
+        id: "service_beschermer",
+        name: "Service‑Beschermer",
+        desc: "Beschermt NPS. Meer defense en vluchtkans.",
+        apply(p) {
+          p.className = "Service‑Beschermer";
+          p.fleeBonus = 0.2;
+          p.maxHp += 5;
+          p.hp = p.maxHp;
+        }
+      }
+    ];
+
+    function resetPlayer() {
+      const startPos = findStartPosition("depot_centrale");
+      Object.assign(player, {
+        name: "",
+        className: "",
+        level: 1,
+        xp: 0,
+        nextLevelXp: 25,
+        hp: 35,
+        maxHp: 35,
+        gold: 5,
+        potions: 2,
+        alive: true,
+        location: "depot_centrale",
+        mapX: startPos.x,
+        mapY: startPos.y,
+        baseDamageMin: 4,
+        baseDamageMax: 8,
+        fleeBonus: 0,
+        potionHealBonus: 0,
+        weaponId: null,
+        armorId: null,
+        accessoryId: null,
+        inventory: [],
+        restCharges: 3
+      });
+      currentEnemy = null;
+      questState = {
+        main: 0,
+        hasForestMap: false,
+        hasFortressKey: false,
+        hasOrb: false
+      };
+    }
+
+    // ===== Quest State =====
+
+    let questState = {
+      main: 0,
+      hasForestMap: false,
+      hasFortressKey: false,
+      hasOrb: false
+    };
+
+    // ===== Global state & UI =====
+
+    const GameStates = {
+      INTRO: "intro",
+      CLASS: "class",
+      OVERWORLD: "overworld",
+      COMBAT: "combat",
+      GAMEOVER: "gameover"
+    };
+
+    let currentEnemy = null;
+    let state = GameStates.INTRO;
+
+    const logEl    = document.getElementById("log");
+    const statsEl  = document.getElementById("stats");
+    const questsEl = document.getElementById("quests");
+    const actionsEl = document.getElementById("actions");
+    const mapEl    = document.getElementById("map");
+
+    function print(text = "") {
+      logEl.textContent += text + "\n";
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    function clearLog() {
+      logEl.textContent = "";
+    }
+
+    function clearActions() {
+      actionsEl.innerHTML = "";
+    }
+
+    function addActionToGroup(groupEl, label, handler, opts = {}) {
+      const btn = document.createElement("button");
+      btn.textContent = label;
+      if (opts.primary) btn.classList.add("primary");
+      if (opts.danger) btn.classList.add("danger");
+      btn.addEventListener("click", handler);
+      groupEl.appendChild(btn);
+    }
+
+    function getLocation() {
+      return locations[player.location];
+    }
+
+    function getEquipped(id) {
+      if (!id) return null;
+      return itemsById[id] || null;
+    }
+
+    function getTotalBonuses() {
+      const weapon = getEquipped(player.weaponId);
+      const armor  = getEquipped(player.armorId);
+      const acc    = getEquipped(player.accessoryId);
+
+      const sum = {
+        atkMinBonus: 0,
+        atkMaxBonus: 0,
+        defBonus: 0,
+        hpBonus: 0,
+        fleeBonus: player.fleeBonus || 0,
+        potionHealBonus: player.potionHealBonus || 0
+      };
+
+      [weapon, armor, acc].forEach((it) => {
+        if (!it) return;
+        sum.atkMinBonus += it.atkMinBonus || 0;
+        sum.atkMaxBonus += it.atkMaxBonus || 0;
+        sum.defBonus    += it.defBonus    || 0;
+        sum.hpBonus     += it.hpBonus     || 0;
+        if (it.fleeBonus)       sum.fleeBonus       += it.fleeBonus;
+        if (it.potionHealBonus) sum.potionHealBonus += it.potionHealBonus;
+      });
+
+      return sum;
+    }
+
+    function updateStats() {
+      const loc = getLocation();
+      const bonuses = getTotalBonuses();
+      const totalMaxHp = player.maxHp + bonuses.hpBonus;
+
+      const displayName = player.name || "Onbekende held";
+      const displayClass = player.className || "Nog geen";
+
+      const weapon = getEquipped(player.weaponId);
+      const armor  = getEquipped(player.armorId);
+      const acc    = getEquipped(player.accessoryId);
+
+      statsEl.innerHTML = `
+        <div class="stat-row"><strong>${displayName}</strong> (Lv. ${player.level})</div>
+        <div class="stat-row">Rol: ${displayClass}</div>
+        <div class="stat-row">XP: ${player.xp} / ${player.nextLevelXp}</div>
+        <div class="stat-row">HP: ${player.hp} / ${totalMaxHp}</div>
+        <div class="stat-row">Restbeurten: ${player.restCharges}</div>
+        <div class="stat-row">Goud: ${player.gold}</div>
+        <div class="stat-row">Potions: ${player.potions}</div>
+        <div class="stat-row">Locatie: ${loc.name}</div>
+        <div class="stat-row">Wapen: ${weapon ? weapon.name : "geen"}</div>
+        <div class="stat-row">Pantser: ${armor ? armor.name : "geen"}</div>
+        <div class="stat-row">Accessoire: ${acc ? acc.name : "geen"}</div>
+      `;
+
+      let mainQuestText = "";
+      switch (questState.main) {
+        case 0:
+          mainQuestText = "Hoofdquest: Onderzoek geruchten over de Donkere NPS‑Heer in de Vesting.";
+          break;
+        case 1:
+          mainQuestText = "Hoofdquest: Verken de Bosrand en het Diepe Bos van NPS.";
+          break;
+        case 2:
+          mainQuestText = "Hoofdquest: Vind de Sleutel van de Vestingpoort.";
+          break;
+        case 3:
+          mainQuestText = "Hoofdquest: Bereik de Vestingpoort en dringt door tot de Troonzaal.";
+          break;
+        case 4:
+          mainQuestText = "Hoofdquest: Confronteer de Donkere NPS‑Heer in de Troonzaal.";
+          break;
+        case 5:
+          mainQuestText = "Hoofdquest: De Donkere NPS‑Heer is verslagen! Geniet van de tevreden klanten.";
+          break;
+      }
+
+      let sideQuest = "";
+      if (!questState.hasForestMap) {
+        sideQuest += "• Bijquest: In de Oude Ruïne ligt een Boskaart die nuttig kan zijn.\n";
+      }
+      if (!questState.hasFortressKey) {
+        sideQuest += "• Bijquest: Zonder sleutel kom je niet door de Vestingpoort.\n";
+      }
+      if (!questState.hasOrb) {
+        sideQuest += "• Bijquest: De Mysterieuze NPS‑Orb heeft invloed in de Troonzaal.\n";
+      }
+
+      questsEl.innerHTML = `
+        <div><strong>Quests</strong></div>
+        <div>${mainQuestText}</div>
+        <pre style="margin:4px 0 0 0;font-size:0.8rem;color:#e5e7eb;">${sideQuest}</pre>
+      `;
+    }
+
+    function describeLocation() {
+      const loc = getLocation();
+      print("");
+      print(loc.name);
+      print(loc.desc);
+      updateQuestProgressOnVisit(loc.key);
+    }
+
+    function renderMap() {
+      mapEl.innerHTML = "";
+      mapEl.style.gridTemplateColumns = `repeat(${mapWidth}, 32px)`;
+
+      for (let y = 0; y < mapHeight; y++) {
+        for (let x = 0; x < mapWidth; x++) {
+          const key = worldGrid[y][x];
+          const tile = document.createElement("div");
+          tile.classList.add("map-tile");
+
+          if (!key || !locations[key]) {
+            tile.classList.add("none");
+          } else {
+            const loc = locations[key];
+            switch (loc.type) {
+              case "hub":      tile.classList.add("tile-hub"); break;
+              case "city":     tile.classList.add("tile-city"); break;
+              case "road":     tile.classList.add("tile-road"); break;
+              case "forest":   tile.classList.add("tile-forest"); break;
+              case "swamp":    tile.classList.add("tile-swamp"); break;
+              case "hill":     tile.classList.add("tile-hill"); break;
+              case "mountain": tile.classList.add("tile-mountain"); break;
+              case "boss":     tile.classList.add("tile-boss"); break;
+              default:         tile.classList.add("tile-road");
+            }
+
+            if (!(x === player.mapX && y === player.mapY)) {
+              const dist = Math.abs(x - player.mapX) + Math.abs(y - player.mapY);
+              if (dist === 1) {
+                tile.classList.add("adjacent");
+                tile.addEventListener("click", () => {
+                  moveOnMap(x - player.mapX, y - player.mapY);
+                });
+              } else {
+                tile.classList.add("locked");
+                tile.addEventListener("click", () => {
+                  print("Je kunt alleen naar aangrenzende tegels lopen.");
+                });
+              }
+            }
+          }
+
+          if (x === player.mapX && y === player.mapY) {
+            tile.classList.add("player");
+            tile.textContent = "P";
+          }
+
+          mapEl.appendChild(tile);
+        }
+      }
+    }
+
+    // ===== Quest Logic =====
+
+    function updateQuestProgressOnVisit(locKey) {
+      if (locKey === "depot_centrale" && questState.main === 0) {
+        print("Je hoort: 'De Donkere NPS‑Heer verpest onze KPI’s vanuit de Vesting…'");
+        questState.main = 1;
+      }
+      if ((locKey === "bosrand" || locKey === "diep_bos") && questState.main === 1) {
+        print("In het bos zie je sporen naar de bergen. De Vesting moet daar zijn.");
+        questState.main = 2;
+      }
+      if (questState.hasFortressKey && questState.main === 2) {
+        print("Met de sleutel kun je de Vestingpoort openen. De weg naar binnen ligt open.");
+        questState.main = 3;
+      }
+      if (locKey === "vestingpoort" && questState.main === 3 && !questState.hasFortressKey) {
+        print("De Vestingpoort is gesloten. Je hebt duidelijk een sleutel nodig.");
+      }
+      if (locKey === "troonzaal" && questState.main >= 3 && questState.main < 5) {
+        questState.main = 4;
+        print("Dit is het. De Troonzaal van de Donkere NPS‑Heer.");
+      }
+
+      updateStats();
+    }
+
+    function checkQuestItemsOnPickup(id) {
+      if (id === "bos_kaart") {
+        questState.hasForestMap = true;
+        print("De Boskaart helpt je begrijpen waar de zwaarste monsters wonen.");
+      }
+      if (id === "sleutel_van_de_vesting") {
+        questState.hasFortressKey = true;
+        print("Met deze sleutel kun je de Vestingpoort openen.");
+      }
+      if (id === "mysterieuze_orb") {
+        questState.hasOrb = true;
+        print("Je voelt dat deze Orb invloed heeft op de Donkere NPS‑Heer.");
+      }
+      updateStats();
+    }
+
+    // ===== XP & LEVELS =====
+
+    function gainXp(amount) {
+      player.xp += amount;
+      print(`Je krijgt ${amount} XP.`);
+      while (player.xp >= player.nextLevelXp) {
+        player.xp -= player.nextLevelXp;
+        player.level += 1;
+        player.maxHp += 6;
+        player.baseDamageMin += 1;
+        player.baseDamageMax += 1;
+        player.nextLevelXp = Math.floor(player.nextLevelXp * 1.6);
+        player.hp = player.maxHp;
+        // bij level up 1 rustbeurt erbij (max 5)
+        player.restCharges = Math.min(player.restCharges + 1, 5);
+        print(`Je bent nu level ${player.level}! Je voelt KPI‑kracht door je heen stromen en je krijgt een extra restbeurt.`);
+      }
+      updateStats();
+    }
+
+    // ===== Inventory & Equip/Unequip =====
+
+    function addItemToInventory(id) {
+      const it = itemsById[id];
+      if (!it) return;
+      player.inventory.push(id);
+      print(`Je vindt: ${it.name}`);
+      checkQuestItemsOnPickup(id);
+    }
+
+    function showInventory(prevState) {
+      clearActions();
+      print("");
+      print("Inventory & Uitrusting:");
+
+      if (!player.inventory.length) {
+        print("Je inventory is leeg.");
+      } else {
+        const counts = {};
+        player.inventory.forEach((id) => {
+          counts[id] = (counts[id] || 0) + 1;
+        });
+        Object.keys(counts).forEach((id) => {
+          const it = itemsById[id];
+          if (!it) return;
+          print(`- ${it.name} x${counts[id]} (${it.type})`);
+        });
+      }
+
+      const group = document.createElement("div");
+      group.className = "action-group";
+      group.innerHTML = `<div class="action-group-title">Uitrusting</div>`;
+
+      const equipped = [
+        { slot: "Wapen", id: player.weaponId },
+        { slot: "Pantser", id: player.armorId },
+        { slot: "Accessoire", id: player.accessoryId }
+      ];
+
+      equipped.forEach((slot) => {
+        const label = document.createElement("div");
+        label.style.flexBasis = "100%";
+        label.style.fontSize = "0.75rem";
+        const it = getEquipped(slot.id);
+        label.textContent = `${slot.slot}: ${it ? it.name : "geen"}`;
+        group.appendChild(label);
+      });
+
+      const uniqueIds = [...new Set(player.inventory)];
+      uniqueIds.forEach((id) => {
+        const it = itemsById[id];
+        if (!it) return;
+
+        if (it.type === "weapon") {
+          addActionToGroup(group, `Equip ${it.name}`, () => {
+            player.weaponId = id;
+            print(`Je rust ${it.name} als wapen uit.`);
+            updateStats();
+            showInventory(prevState);
+          });
+        } else if (it.type === "armor") {
+          addActionToGroup(group, `Equip ${it.name}`, () => {
+            player.armorId = id;
+            print(`Je trekt ${it.name} aan.`);
+            updateStats();
+            showInventory(prevState);
+          });
+        } else if (it.type === "accessory") {
+          addActionToGroup(group, `Equip ${it.name}`, () => {
+            player.accessoryId = id;
+            print(`Je draagt nu ${it.name}.`);
+            updateStats();
+            showInventory(prevState);
+          });
+        } else if (it.type === "quest") {
+          addActionToGroup(group, `Bekijk ${it.name}`, () => {
+            print(`${it.name}: ${it.desc}`);
+            showInventory(prevState);
+          });
+        }
+      });
+
+      // unequip
+      if (player.weaponId) {
+        addActionToGroup(group, "Unequip wapen", () => {
+          player.weaponId = null;
+          print("Je stopt je wapen weg.");
+          updateStats();
+          showInventory(prevState);
+        });
+      }
+      if (player.armorId) {
+        addActionToGroup(group, "Unequip pantser", () => {
+          player.armorId = null;
+          print("Je trekt je pantser uit (hopelijk niet in de regen).");
+          updateStats();
+          showInventory(prevState);
+        });
+      }
+      if (player.accessoryId) {
+        addActionToGroup(group, "Unequip accessoire", () => {
+          player.accessoryId = null;
+          print("Je bergt je accessoire op.");
+          updateStats();
+          showInventory(prevState);
+        });
+      }
+
+      actionsEl.appendChild(group);
+
+      const backGroup = document.createElement("div");
+      backGroup.className = "action-group";
+      backGroup.innerHTML = `<div class="action-group-title">Terug</div>`;
+      addActionToGroup(backGroup, "Terug", () => {
+        if (prevState === GameStates.OVERWORLD) renderOverworldActions();
+        else if (prevState === GameStates.COMBAT) renderCombatActions();
+      });
+      actionsEl.appendChild(backGroup);
+    }
+
+    // ===== Overworld Actions =====
+
+    function renderOverworldActions() {
+      if (state !== GameStates.OVERWORLD) return;
+      clearActions();
+
+      const navGroup = document.createElement("div");
+      navGroup.className = "action-group";
+      navGroup.innerHTML = `<div class="action-group-title">Navigatie</div>`;
+      addActionToGroup(navGroup, "Noord", () => moveOnMap(0, -1));
+      addActionToGroup(navGroup, "Zuid", () => moveOnMap(0, 1));
+      addActionToGroup(navGroup, "West", () => moveOnMap(-1, 0));
+      addActionToGroup(navGroup, "Oost", () => moveOnMap(1, 0));
+      addActionToGroup(navGroup, "Kaart verfrissen", () => renderMap());
+      actionsEl.appendChild(navGroup);
+
+      const actGroup = document.createElement("div");
+      actGroup.className = "action-group";
+      actGroup.innerHTML = `<div class="action-group-title">Acties</div>`;
+      addActionToGroup(actGroup, "Verken", () => handleOverworldCommand("verken"), { primary: true });
+      addActionToGroup(actGroup, "Rust", () => handleOverworldCommand("rust"));
+      actionsEl.appendChild(actGroup);
+
+      const infoGroup = document.createElement("div");
+      infoGroup.className = "action-group";
+      infoGroup.innerHTML = `<div class="action-group-title">Inventory</div>`;
+      addActionToGroup(infoGroup, "Inventory", () => showInventory(GameStates.OVERWORLD));
+      actionsEl.appendChild(infoGroup);
+    }
+
+    function moveOnMap(dx, dy) {
+      const newX = player.mapX + dx;
+      const newY = player.mapY + dy;
+      if (newX < 0 || newX >= mapWidth || newY < 0 || newY >= mapHeight) {
+        print("Je kunt daar niet heen.");
+        return;
+      }
+      const locKey = worldGrid[newY][newX];
+      if (!locKey || !locations[locKey]) {
+        print("Daar is niets interessants.");
+        return;
+      }
+      player.mapX = newX;
+      player.mapY = newY;
+      player.location = locKey;
+      updateStats();
+      renderMap();
+      describeLocation();
+      if (state === GameStates.OVERWORLD) renderOverworldActions();
+    }
+
+    function handleOverworldCommand(cmd) {
+      switch (cmd) {
+        case "verken": {
+          const loc = getLocation();
+          if (!loc.danger || !loc.enemies.length) {
+            print("Het lijkt hier veilig. Je vindt even niets.");
+            break;
+          }
+          const enemyId = loc.enemies[Math.floor(Math.random() * loc.enemies.length)];
+          startCombat(enemyId);
+          break;
+        }
+        case "rust": {
+          if (player.restCharges <= 0) {
+            print("Je hebt geen restbeurten meer. Gebruik potions of level omhoog voor extra rust.");
+            break;
+          }
+          const bonuses = getTotalBonuses();
+          const totalMaxHp = player.maxHp + bonuses.hpBonus;
+          if (player.hp >= totalMaxHp) {
+            print("Je bent al op volle kracht.");
+          } else {
+            const heal = 6;
+            player.hp = Math.min(totalMaxHp, player.hp + heal);
+            player.restCharges -= 1;
+            print(`Je rust even uit en herstelt ${heal} HP. Restbeurten over: ${player.restCharges}.`);
+            updateStats();
+          }
+          break;
+        }
+      }
+
+      if (state === GameStates.OVERWORLD) renderOverworldActions();
+    }
+
+    // ===== Combat =====
+
+    function getPlayerDamageRange() {
+      const bonuses = getTotalBonuses();
+      const min = player.baseDamageMin + bonuses.atkMinBonus;
+      const max = player.baseDamageMax + bonuses.atkMaxBonus;
+      return { min, max };
+    }
+
+    function computeDamageTaken(base) {
+      const bonuses = getTotalBonuses();
+      const def = bonuses.defBonus || 0;
+      return Math.max(1, base - def);
+    }
+
+    function printEnemyStats() {
+      if (!currentEnemy) return;
+      const approxMin = currentEnemy.damage;
+      const approxMax = currentEnemy.damage + 2;
+      print(`Vijand: ${currentEnemy.name} | HP: ${currentEnemy.hp} / ${currentEnemy.maxHp} | Schade ~${approxMin}-${approxMax}`);
+    }
+
+    function startCombat(enemyId) {
+      currentEnemy = createEnemyFromId(enemyId);
+      if (!currentEnemy) {
+        print("Je vindt nu geen vijand.");
+        return;
+      }
+      state = GameStates.COMBAT;
+      clearActions();
+      print("");
+      print(`Een ${currentEnemy.name} duikt op!`);
+      printEnemyStats(); // MONSTER‑STATS tonen
+      renderCombatActions();
+    }
+
+    function renderCombatActions() {
+      if (state !== GameStates.COMBAT) return;
+      clearActions();
+
+      const navGroup = document.createElement("div");
+      navGroup.className = "action-group";
+      navGroup.innerHTML = `<div class="action-group-title">Gevecht</div>`;
+      addActionToGroup(navGroup, "Aanval", () => handleCombatCommand("aanval"), { primary: true });
+      addActionToGroup(navGroup, "Potion", () => handleCombatCommand("potion"));
+      addActionToGroup(navGroup, "Vlucht", () => handleCombatCommand("vlucht"), { danger: true });
+      actionsEl.appendChild(navGroup);
+
+      const infoGroup = document.createElement("div");
+      infoGroup.className = "action-group";
+      infoGroup.innerHTML = `<div class="action-group-title">Inventory</div>`;
+      addActionToGroup(infoGroup, "Inventory", () => showInventory(GameStates.COMBAT));
+      actionsEl.appendChild(infoGroup);
+    }
+
+    function handleCombatCommand(cmd) {
+      if (!currentEnemy) {
+        print("Er is geen vijand meer. Je bent weer in de omgeving.");
+        state = GameStates.OVERWORLD;
+        renderOverworldActions();
+        return;
+      }
+
+      if (cmd === "aanval") {
+        const { min, max } = getPlayerDamageRange();
+        const dmg = min + Math.floor(Math.random() * (max - min + 1));
+        currentEnemy.hp -= dmg;
+        print(`Je raakt de ${currentEnemy.name} voor ${dmg} schade.`);
+
+        if (currentEnemy.hp <= 0) {
+          print(`De ${currentEnemy.name} is verslagen!`);
+          player.gold += currentEnemy.gold;
+          print(`Je ontvangt ${currentEnemy.gold} goud.`);
+          gainXp(currentEnemy.xp);
+
+          const loc = getLocation();
+          if (loc.lootPool && loc.lootPool.length && Math.random() < 0.45) {
+            const itemId = loc.lootPool[Math.floor(Math.random() * loc.lootPool.length)];
+            addItemToInventory(itemId);
+          }
+
+          if (currentEnemy.id === "donkere_heer") {
+            print("");
+            print("JE HEBT DE DONKERE NPS‑HEER VERSLAGEN!");
+            print("Het koninkrijk Coolblue is weer veilig en klanten geven alleen nog maar 5‑sterrenreviews.");
+            questState.main = 5;
+            state = GameStates.GAMEOVER;
+            renderGameOverActions(true);
+            updateStats();
+            return;
+          }
+
+          currentEnemy = null;
+          state = GameStates.OVERWORLD;
+          print("De omgeving wordt weer stil.");
+          renderOverworldActions();
+          return;
+        }
+
+        printEnemyStats();  // na aanval de vijand‑HP tonen
+        enemyTurn();
+      }
+
+      if (cmd === "potion") {
+        const bonuses = getTotalBonuses();
+        const totalMaxHp = player.maxHp + bonuses.hpBonus;
+        if (player.potions <= 0) {
+          print("Je hebt geen potions meer!");
+        } else if (player.hp >= totalMaxHp) {
+          print("Je bent al op volle HP, zonde van je potion.");
+        } else {
+          const baseHeal = 12;
+          const extra = bonuses.potionHealBonus || 0;
+          const heal = baseHeal + extra;
+          player.potions -= 1;
+          player.hp = Math.min(totalMaxHp, player.hp + heal);
+          print(`Je drinkt een potion en herstelt ${heal} HP.`);
+          updateStats();
+        }
+        enemyTurn();
+      }
+
+      if (cmd === "vlucht") {
+        const bonuses = getTotalBonuses();
+        const baseChance = 0.5;
+        const fleeChance = baseChance + bonuses.fleeBonus;
+        if (Math.random() < fleeChance) {
+          print("Je weet te ontsnappen. Je keert terug naar de omgeving.");
+          currentEnemy = null;
+          state = GameStates.OVERWORLD;
+          renderOverworldActions();
+        } else {
+          print("Je probeert te vluchten, maar de vijand snijdt je de pas af!");
+          enemyTurn();
+        }
+      }
+
+      if (state === GameStates.COMBAT) renderCombatActions();
+    }
+
+    function enemyTurn() {
+      if (!currentEnemy) return;
+      const base = currentEnemy.damage + Math.floor(Math.random() * 3);
+      const dmg = computeDamageTaken(base);
+      player.hp -= dmg;
+      print(`De ${currentEnemy.name} raakt je voor ${dmg} schade.`);
+      printEnemyStats(); // na vijandelijke aanval ook stats tonen
+      if (player.hp <= 0) {
+        player.hp = 0;
+        updateStats();
+        gameOver();
+      } else {
+        updateStats();
+      }
+    }
+
+    function gameOver() {
+      state = GameStates.GAMEOVER;
+      print("");
+      print("Je bent verslagen... maar echte Coolblue‑helden geven niet op.");
+      renderGameOverActions(false);
+    }
+
+    function renderGameOverActions(victory) {
+      clearActions();
+      const group = document.createElement("div");
+      group.className = "action-group";
+      group.innerHTML = `<div class="action-group-title">${victory ? "Gefeliciteerd!" : "Game Over"}</div>`;
+      addActionToGroup(group, victory ? "Nog een keer spelen" : "Opnieuw proberen", () => {
+        startIntro();
+      }, { primary: true });
+      actionsEl.appendChild(group);
+    }
+
+    // ===== Intro & Class Select =====
+
+    function renderNameInput() {
+      clearActions();
+      const group = document.createElement("div");
+      group.className = "action-group";
+      group.innerHTML = `<div class="action-group-title">Jouw naam</div>`;
+
+      const wrapper = document.createElement("div");
+      wrapper.className = "name-input-wrapper";
+
+      const input = document.createElement("input");
+      input.type = "text";
+      input.placeholder = "Typ je Coolblue‑heldennaam...";
+      input.className = "nameField";
+
+      const btn = document.createElement("button");
+      btn.textContent = "Start";
+      btn.classList.add("primary");
+
+      btn.addEventListener("click", () => {
+        const value = input.value.trim();
+        player.name = value || "Coolblue‑Held";
+        print(`Welkom, ${player.name}.`);
+        startClassSelection();
+      });
+
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          btn.click();
+        }
+      });
+
+      wrapper.appendChild(input);
+      wrapper.appendChild(btn);
+      group.appendChild(wrapper);
+      actionsEl.appendChild(group);
+
+      input.focus();
+    }
+
+    function startIntro() {
+      clearLog();
+      resetPlayer();
+      state = GameStates.INTRO;
+      updateStats();
+      renderMap();
+
+      print("Welkom bij Coolblue Quest.");
+      print("Het Coolblue‑Koninkrijk wordt bedreigd door de Donkere NPS‑Heer in zijn Vesting.");
+      print("Jij wordt opgeroepen als nieuwe held om KPI‑monsters te verslaan en klanten blij te maken.");
+      print("");
+      print("Begin met het kiezen van je naam:");
+
+      renderNameInput();
+    }
+
+    function startClassSelection() {
+      state = GameStates.CLASS;
+      updateStats();
+      clearActions();
+
+      print("");
+      print("Kies je Coolblue‑fantasy rol:");
+
+      const group = document.createElement("div");
+      group.className = "action-group";
+      group.innerHTML = `<div class="action-group-title">Rollen</div>`;
+
+      classes.forEach((cls) => {
+        print(`${cls.name}: ${cls.desc}`);
+        addActionToGroup(group, cls.name, () => {
+          const savedName = player.name;
+          resetPlayer();
+          player.name = savedName;
+          cls.apply(player);
+          updateStats();
+          clearLog();
+          print(`Je bent nu een ${cls.name}, ${player.name}.`);
+          startOverworld();
+        }, { primary: true });
+      });
+
+      actionsEl.appendChild(group);
+    }
+
+    function startOverworld() {
+      state = GameStates.OVERWORLD;
+      clearActions();
+      describeLocation();
+      print("");
+      print("Verhaal: er gaan geruchten dat de Donkere NPS‑Heer alle klanttevredenheid in zijn vesting opsluit.");
+      print("Versla monsters, verzamel uitrusting en vind de weg naar de Troonzaal.");
+      updateStats();
+      renderMap();
+      renderOverworldActions();
+    }
+
+    // ===== Start game =====
+
+    startIntro();
+  </script>
+</body>
+</html>
